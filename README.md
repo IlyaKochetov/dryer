@@ -1,5 +1,14 @@
 # dryer
 
+**Fork of [unclebob/dryer](https://github.com/unclebob/dryer)** with added support for PHP, Drupal and PostgreSQL.
+
+- **PHP and Drupal** — Finds structurally similar functions, methods and hooks even when local variables or fields have different names.
+- **PostgreSQL** — Compares queries, views and SQL or PL/pgSQL routine bodies offline. Table and column names can differ while operators and join types remain significant.
+
+Dryer compares code within each language. SQL embedded in PHP strings is treated as text. [See the comparison rules](#what-each-language-compares).
+
+## Overview
+
 dryer finds candidate duplicate code in Clojure, Java, Go, TypeScript, Rust, Python, Swift, PHP, and PostgreSQL. One run detects the language of each source file, normalizes that language's forms, and reports pairs whose structure is close enough to review.
 
 Clojure follows [dry4clj](https://github.com/unclebob/dry4clj). Java, Go, TypeScript, Rust, and Python use the same idea on the functions and methods [crapper](https://github.com/unclebob/crapper) and [mutator](https://github.com/unclebob/mutator) already treat as one unit. Swift and PHP use that same unit. PostgreSQL also compares query bodies. A form is only compared with forms written in the same language.
