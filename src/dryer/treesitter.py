@@ -5,9 +5,8 @@ from functools import lru_cache
 
 @lru_cache(maxsize=None)
 def parser_for(language: str):
-    from tree_sitter_language_pack import download, get_parser
+    from tree_sitter_language_pack import get_parser
 
-    download([language])
     return get_parser(language)
 
 

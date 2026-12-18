@@ -22,6 +22,16 @@ EXTENSIONS = {
     ".rs": "rust",
     ".py": "python",
     ".swift": "swift",
+    ".php": "php",
+    ".module": "php",
+    ".install": "php",
+    ".inc": "php",
+    ".theme": "php",
+    ".profile": "php",
+    ".engine": "php",
+    ".sql": "sql",
+    ".psql": "sql",
+    ".pgsql": "sql",
 }
 
 SKIP_DIRS = {
@@ -64,6 +74,8 @@ _TEST_SUFFIXES = (
     ".spec.cts",
     "_test.py",
     "Tests.swift",
+    "Test.php",
+    "Tests.php",
 )
 
 

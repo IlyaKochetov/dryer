@@ -1,8 +1,8 @@
 # dryer
 
-dryer finds candidate duplicate code in Clojure, Java, Go, TypeScript, Rust, Python, and Swift. One run detects the language of each source file, normalizes that language's forms, and reports pairs whose structure is close enough to review.
+dryer finds candidate duplicate code in Clojure, Java, Go, TypeScript, Rust, Python, Swift, PHP, and PostgreSQL. One run detects the language of each source file, normalizes that language's forms, and reports pairs whose structure is close enough to review.
 
-Clojure follows [dry4clj](https://github.com/unclebob/dry4clj). Java, Go, TypeScript, Rust, and Python use the same idea on the functions and methods [crapper](https://github.com/unclebob/crapper) and [mutator](https://github.com/unclebob/mutator) already treat as one unit. Swift uses that same unit. A form is only compared with forms written in the same language.
+Clojure follows [dry4clj](https://github.com/unclebob/dry4clj). Java, Go, TypeScript, Rust, and Python use the same idea on the functions and methods [crapper](https://github.com/unclebob/crapper) and [mutator](https://github.com/unclebob/mutator) already treat as one unit. Swift and PHP use that same unit. PostgreSQL also compares query bodies. A form is only compared with forms written in the same language.
 
 The score is Jaccard similarity of structural fingerprints:
 
@@ -109,6 +109,21 @@ DUPLICATE score=0.89
 | Rust | functions and methods with a body | functions inside `mod tests`, and closures |
 | Python | functions and methods | functions nested inside another function |
 | Swift | functions and methods with a body, computed properties, and file-level closures | initializers, subscripts, protocol requirements, and closures or functions nested inside another form |
+| PHP / Drupal | named functions and concrete methods, including constructors, traits and enums | abstract declarations and standalone anonymous functions. Nested callbacks stay in their parent |
+| PostgreSQL | SQL and PL/pgSQL functions and procedures, trigger functions, DO blocks, views, materialized views, SELECT, INSERT, UPDATE, DELETE and MERGE | unrelated DDL and routines written in other languages |
+
+PHP uses the bundled tree-sitter grammar for `.php`, `.module`, `.install`, `.inc`, `.theme`, `.profile`, and `.engine`. Functions and methods keep calls, operators, control flow, and interpolated expressions. Renaming a Drupal hook, local variable, or field leaves its shape unchanged. Directory scans skip `*Test.php` and `*Tests.php`. SQL strings in PHP are treated as literals.
+
+PostgreSQL uses `pglast` for `.sql`, `.psql`, and `.pgsql` files. It runs locally without a database connection. Views and materialized views are compared by their underlying query. SQL and PL/pgSQL routines are compared by body, including procedural branches and loops. Table, column, alias, variable and literal values normalize away. Called functions, operators, join kinds and clause order remain significant. A match indicates structural similarity and does not guarantee equivalent behavior.
+
+The EDN language keys are `php` and `sql`. Each SQL range covers the original statement, including the declaration for a routine or view. Syntax errors produce warnings and Dryer attempts to recover other statements. Use SQL source files without psql backslash commands or inline COPY data. Dynamic SQL inside strings is not parsed.
+
+To scan custom Drupal modules and SQL files together, run this from the Dryer checkout. Adjust the project root and directories as needed.
+
+```bash
+./dryer --root /path/to/project web/modules/custom db
+./dryer --root /path/to/project --edn --min-lines 2 --min-nodes 10 db
+```
 
 A Swift computed property includes a SwiftUI `body`. A method on a struct, class, actor, enum, or extension is a candidate, and so is a deinit and a protocol method that has a default body. A protocol requirement does not. A closure written inside a function stays in that function. A closure bound with `let` or `var` at file scope is its own candidate, as a top-level arrow function is in TypeScript. Argument labels stay, including the label of a trailing closure, because in Swift they are part of the call. `>=`, `!=`, `...`, and `..<` stay. Locals, field names, and literals, including `nil`, do not. An interpolated string keeps the interpolation.
 

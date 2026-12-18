@@ -30,6 +30,7 @@ _IDENTIFIERS = {
     "shorthand_property_identifier_pattern",
     "package_identifier",
     "simple_identifier",
+    "name",
 }
 
 _LITERALS = {
@@ -68,6 +69,8 @@ _LITERALS = {
     "multi_line_string_literal",
     "nil_literal",
     "real_literal",
+    "boolean",
+    "nowdoc",
 }
 
 _OPERATORS = {
@@ -106,6 +109,13 @@ _OPERATORS = {
     ">>>=",
     "!",
     "~",
+    ".=",
+    "??=",
+    "<=>",
+    "**=",
+    "xor",
+    "<>",
+    "instanceof",
     "++",
     "--",
     "and",
@@ -127,6 +137,10 @@ _CALLS = {
     "method_invocation",
     "object_creation_expression",
     "new_expression",
+    "function_call_expression",
+    "member_call_expression",
+    "nullsafe_member_call_expression",
+    "scoped_call_expression",
 }
 
 _ATTRIBUTES = {
@@ -171,6 +185,8 @@ _PENDING = object()
 
 
 def _is_literal(node) -> bool:
+    if node.type == "encapsed_string":
+        return all(c.type in {"string_content", "escape_sequence"} for c in node.named_children)
     if node.type not in _LITERALS:
         return False
     return not any(child.type in _INTERPOLATED for child in node.children)
@@ -179,6 +195,8 @@ def _is_literal(node) -> bool:
 def _named_before_args(node):
     incoming = []
     for child in node.named_children:
+        if child.type in _SKIP:
+            continue
         if child.type in _ARG_LISTS:
             return incoming, child
         incoming.append(child)
@@ -192,6 +210,8 @@ def _without_type_args(nodes):
 
 
 def _callee_leaf(node):
+    if node.type in {"qualified_name", "relative_name"}:
+        return [K("symbol"), _text(node)]
     if node.type in _IDENTIFIERS:
         return [K("symbol"), _text(node)]
     return _PENDING
@@ -221,12 +241,15 @@ def _try_leaf(node, mode: str, head: bool):
         return _PENDING
     if node.type in _SKIP:
         return None
+    # PHP concatenation shares its token with member access in other grammars.
+    if node.type == "." and node.parent.type == "binary_expression":
+        return [K("symbol"), "."]
     if node.type in _OPERATORS:
         return [K("symbol"), node.type]
     if node.type in _TEXT_SYMBOLS or _trailing_label(node):
         return [K("symbol"), _text(node)]
     if not node.is_named:
-        return None
+        return K("literal") if node.type == "nil" else None
     return _named_leaf(node, head)
 
 

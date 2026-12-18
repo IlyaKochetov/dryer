@@ -5,6 +5,7 @@ languages compare the functions and methods crapper scores: bodies, not
 signatures alone, and not callbacks nested inside another function. Rust
 functions inside `mod tests` are test code and are skipped. Swift also
 compares computed properties, a closure bound at file scope, and deinit.
+PostgreSQL compares routine bodies, views, DO blocks and top-level queries.
 """
 
 from __future__ import annotations
@@ -177,7 +178,22 @@ def _rust_nodes(data: bytes, root) -> list:
     return found
 
 
+def _php_nodes(data: bytes, root) -> list:
+    """Named functions and concrete methods. Keep callbacks within the parent."""
+    found = []
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node.type in {"function_definition", "method_declaration"}:
+            if node.child_by_field_name("body") is not None:
+                found.append(node)
+        elif node.type not in {"anonymous_class", "anonymous_function", "arrow_function"}:
+            stack.extend(reversed(node.named_children))
+    return found
+
+
 _PICKERS = {
+    "php": ("php", _php_nodes),
     "java": ("java", _java_nodes),
     "go": ("go", _go_nodes),
     "python": ("python", _python_nodes),
@@ -232,6 +248,10 @@ def _clojure_entries(source: str, file: str) -> tuple[list[Entry], str | None]:
 def entries_in_source(language: str, source: str, path: str, file: str) -> tuple[list[Entry], str | None]:
     if language == "clojure":
         return _clojure_entries(source, file)
+    if language == "sql":
+        from dryer.postgres import sql_entries
+
+        return sql_entries(source, file)
     if language not in _PICKERS:
         return [], None
     return _tree_entries(language, source, path, file), None
